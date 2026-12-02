@@ -18,6 +18,8 @@ used = declared(1,000,000) − 1,000,000
 
 It checks that the two declared values differ by exactly 1,000,000. If they don't, the provider pads some other way, and core stops with an error instead of reporting a wrong number. Each fixture entry therefore costs two RPC calls.
 
+Some contracts cost slightly more or less depending on the ledger they run on (OpenZeppelin's `fungible-votes` varies by a few hundred instructions). If a ledger closes between the two simulations, they measure different states and the check fails for a reason that has nothing to do with padding. In the release after v0.2.6 ([core #100](https://github.com/BudgetGate/soroban-budget-core/pull/100)), core compares the `latestLedger` of the two responses and simulates the pair again when they differ, up to three times; v0.2.6 and earlier stop with exit code `2`.
+
 The result is what the **simulation** used. Executing the same call uses slightly fewer instructions. On testnet (protocol 29, 2026-10-29), three calls that core measured were then submitted, and the instructions each one used were read from the transaction's `core_metrics` diagnostic events:
 
 | Call | Core (simulated) | Executed |
@@ -26,7 +28,7 @@ The result is what the **simulation** used. Executing the same call uses slightl
 | A `deposit` with a constructor-set limit and `require_auth` | 411,511 | 409,658 (−0.45%) |
 | A `relay` that calls the counter | 559,224 | 555,007 (−0.76%) |
 
-Read and write bytes and entries matched exactly, and each transaction declared core's figure plus the CLI's 50,000 leeway. Both sides of a comparison are simulated, so regressions and percentages are unaffected; treat the figure as slightly above what execution uses, and not as what a transaction declares or pays for. A simulation response does not include `core_metrics`, so core cannot report the executed figure without submitting transactions, which it never does.
+Read and write bytes and entries matched exactly, and each transaction declared core's figure plus the CLI's 50,000 leeway. Both sides of a comparison are simulated, so regressions and percentages are unaffected; treat the figure as slightly above what execution uses, and not as what a transaction declares or pays for. A simulation response does not include `core_metrics`, so core cannot report the executed figure without submitting transactions. Measurement never submits; [`--execute`](#executing-the-calls) submits calls after measuring them, but reports whether each one ran, not its executed cost.
 
 ### Read and write bytes
 
