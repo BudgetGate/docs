@@ -59,7 +59,7 @@ stellar contract extend --wasm-hash <hash> --ledgers-to-extend 1500000 --source 
 
 ## Executing the calls
 
-Not released yet ([core #98](https://github.com/BudgetGate/soroban-budget-core/pull/98)). A simulation can succeed for a call that then fails on the network: the footprint and resources are fixed when the transaction is simulated, and the ledger can change before it is applied. With `--execute`, core first measures every fixture call exactly as without the flag, then submits each call in fixture order:
+Since v0.2.6 ([core #98](https://github.com/BudgetGate/soroban-budget-core/pull/98)). A simulation can succeed for a call that then fails on the network: the footprint and resources are fixed when the transaction is simulated, and the ledger can change before it is applied. With `--execute`, core first measures every fixture call exactly as without the flag, then submits each call in fixture order:
 
 1. It reads the source account's sequence number and simulates the call again on the current state.
 2. It attaches that simulation's resources, fee and authorization, signs with the key in the `BUDGET_GATE_SECRET_KEY` environment variable, and submits with `sendTransaction`.
