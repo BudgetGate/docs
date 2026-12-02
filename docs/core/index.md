@@ -47,7 +47,7 @@ gh attestation verify budget-core -R BudgetGate/soroban-budget-core
 
 ### Build from source
 
-To build it yourself, use Go 1.26.10 or later (core's `go.mod` requires it; an older Go downloads 1.26.10 itself unless `GOTOOLCHAIN=local` is set):
+To build it yourself, use Go 1.26.11 or later (core's `go.mod` requires it; an older Go downloads 1.26.11 itself unless `GOTOOLCHAIN=local` is set):
 
 ```bash
 git clone https://github.com/BudgetGate/soroban-budget-core.git
