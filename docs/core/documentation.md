@@ -57,6 +57,26 @@ stellar contract extend --id <contract> --ledgers-to-extend 1500000 --source <ke
 stellar contract extend --wasm-hash <hash> --ledgers-to-extend 1500000 --source <key> --network testnet
 ```
 
+## Executing the calls
+
+Not released yet ([core #98](https://github.com/BudgetGate/soroban-budget-core/pull/98)). A simulation can succeed for a call that then fails on the network: the footprint and resources are fixed when the transaction is simulated, and the ledger can change before it is applied. With `--execute`, core first measures every fixture call exactly as without the flag, then submits each call in fixture order:
+
+1. It reads the source account's sequence number and simulates the call again on the current state.
+2. It attaches that simulation's resources, fee and authorization, signs with the key in the `BUDGET_GATE_SECRET_KEY` environment variable, and submits with `sendTransaction`.
+3. It polls `getTransaction` for up to 90 seconds.
+
+The key must be the source account of the fixture's transactions; it is read from the environment only, never from a flag. A call that needs a signature from another account is reported as `➖ NOT RUN`. A call the network applies and fails is `❌ FAILED` with its result code and the host's error message, and the run exits `1`. A call that cannot be tried at all exits `2`.
+
+Executing changes ledger state and spends the account's fees, so use it only on contracts deployed for the run, with a throwaway testnet key. Core refuses to run it on the public network.
+
+On OpenZeppelin `stellar-contracts` before its PR #994 (testnet, protocol 30, 2026-12-02), `transfer` measured normally and then failed when executed, in two runs out of two:
+
+```
+| transfer | ❌ FAILED: Trapped: Storage(ExceededLimit) trying to access contract data key outside of the footprint CCFYI2IDR3E55F2RZHBW4O2BNOLIWWEHLUA5RX4HP7YFEKMPDKOZO22V \[DelegateCheckpoint GDPYDKDKLVXJKYXBLFRTG2PZYOQLPSUNM3VRHRB5MAWIHMRO5QAPKL2I 4\] (tx `8236922d5c6a`) |
+```
+
+That is the bug #994 fixes (issue #991: the storage key of a vote checkpoint depends on the ledger the call lands in). With #994 applied, every call ran. Simulation alone cannot show this: both versions simulate without error.
+
 ## Comparison
 
 Functions are matched by `name`. For each compared metric:
@@ -89,6 +109,6 @@ Going above `--cap-warning-pct` (default 80%) of a cap shows a warning. It fails
 ## Known limitations
 
 - Measuring a changed contract has been verified on testnet only. On mainnet, a read-only call measured the same on three public RPC providers (91,406 CPU instructions, caps read at protocol 29, `network: mainnet`); see core's README. Any Soroban RPC that serves `simulateTransaction`, `getLedgerEntries` and `getNetwork` works, and each fixture entry's source account must exist on that network.
-- Memory is not measured: simulation responses do not report it, so snapshots record `memory_bytes` as `null` and it is never compared. Executed transactions do report it, in their `core_metrics` events, and it repeated exactly: the counter's v1 used 1,134,567 bytes in four runs and v2 1,150,869 in three (testnet, protocol 30, 2026-11-06). Reading it would mean submitting each call, which needs a funded key; that is not built.
+- Memory is not measured: simulation responses do not report it, so snapshots record `memory_bytes` as `null` and it is never compared. Executed transactions do report it, in their `core_metrics` events, and it repeated exactly: the counter's v1 used 1,134,567 bytes in four runs and v2 1,150,869 in three (testnet, protocol 30, 2026-11-06). Reading it means submitting each call; [`--execute`](#executing-the-calls) submits them but does not read executed costs yet.
 - A contract's cost depends on its stored state, and a fixture measures whatever state the contract is in. On a fresh counter, `bump` simulated at 291,573 instructions before any real call and 301,254 once a real call had stored its count (testnet, protocol 30, 2026-11-06); bytes and entries did not change. Deploy the contract fresh in each run, as the Action's example workflow does, so both sides of a comparison start from the same state.
 - The CPU figure is the simulation's usage, slightly above what an executed call uses (0.45%–1.14% in the three checks under [CPU instructions](#cpu-instructions) at protocol 29; 1.65% and 3.37% for the counter's v1 and v2 at protocol 30, with its count already stored; 2.0% for a call authorized by a second account, see [Workflow Setup](/action/setup)). Comparisons are unaffected because both sides are simulated.
