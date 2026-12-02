@@ -24,6 +24,7 @@ Behaviour marked **(next release)** is on the Action's `main` ([action #92](http
 | `new-path` | No | `new.json` | Existing snapshot to compare when no fixture is given. On a pull request it must not be committed (next release). |
 | `rpc-url` | No | core's default (testnet) | RPC endpoint, used only with `fixture-path`. Masked in the log (next release). The runner prints the step's inputs before the Action starts, so pass a URL with a key from a secret. |
 | `binary-path` | No | `./budget-core` | Path to a `budget-core` binary. On a pull request it must not be committed (next release). |
+| `execute` | No | `false` | **(next release, with a core release after v0.2.5)** `true` runs core with `--execute`: after measuring, core submits each fixture call and the step fails when one fails on the network. Needs `fixture-path` and the source account's secret key in the step's `BUDGET_GATE_SECRET_KEY` environment variable. See [Executing the calls](#executing-the-calls). Any value other than `true` or `false` fails the step. |
 | `history-branch` | No | — (off) | Branch that keeps `history.json` for the dashboard, for example `budgetgate-history`. Needs `contents: write`. |
 | `binary-version` | No | — | Core release to download, for example `0.2.5` (the latest release; `0.2.2` was the first with macOS, Windows and Linux arm64 binaries; avoid `0.2.0`, built with a Go version that has known vulnerabilities). Linux, macOS and Windows runners on x64 or arm64; other runners fail with a message to use `binary-path`. The download is checked against the release's `SHA256SUMS`. |
 
@@ -31,7 +32,7 @@ Behaviour marked **(next release)** is on the Action's `main` ([action #92](http
 
 | Output | Description |
 |---|---|
-| `regression_detected` | `"true"` if core exited `1` (a regression), otherwise `"false"`. Also `"false"` when core failed, so check the step's outcome too. |
+| `regression_detected` | `"true"` if core exited `1` (a regression, or with `execute` a call that failed on the network), otherwise `"false"`. Also `"false"` when core failed, so check the step's outcome too. |
 
 ## PR comment
 
@@ -40,6 +41,25 @@ The comment contains a heading, a "Passing" or "Regression Detected" badge, and 
 There is one Budget Gate comment per pull request. Its first line is a hidden marker, `<!-- budgetgate-report -->`. Each run looks for a comment containing the marker and updates it, so the PR always shows the latest result instead of a new comment per push. Editing or deleting the marker makes the next run post a fresh comment. **(next release)** Only a comment written by the token's own identity counts: the workflow's `github-actions[bot]`, or the user behind a personal token. A comment someone else posts with the marker is left alone.
 
 When core can't compare (any exit code other than `0` or `1`), the same comment is replaced with a "Run Failed" badge and **The latest run failed**, core's exit code, and a link to the workflow run. The earlier report is removed, so the PR never shows a result the latest run did not produce. Core's error message is not copied into the comment, because it can include the RPC URL; it is in the step's failure message and the run log. If that comment cannot be posted, the Action logs a warning; the step fails with core's error either way.
+
+## Executing the calls
+
+**(next release, with a core release after v0.2.5)** A call can simulate without error and still fail when it is applied, because its footprint and resources are fixed at simulation time and the ledger moves before the transaction lands. With `execute: true`, core measures every call as usual, then submits each one with the run's key and adds a table under the report: `✅ RAN`, `❌ FAILED` with the network's error, or `➖ NOT RUN` for a call that needs another account's signature. A failed call fails the step, and the badge reads "Check Failed". See core's [Executing the calls](/core/documentation#executing-the-calls) for what it does and an example from OpenZeppelin `stellar-contracts`.
+
+With the example's `build-fixture.sh`, the run's throwaway key is passed on to later steps (masked in the log), so pull requests need nothing else. A `BUDGET_GATE_SECRET_KEY` repository secret is not passed on; give it to the Action step on pushes:
+
+```yaml
+      - name: Run Budget Gate
+        uses: BudgetGate/soroban-budget-action@<next release>
+        with:
+          fixture-path: budget/fixture.json
+          binary-version: '<core release with --execute>'
+          execute: true
+        env:
+          BUDGET_GATE_SECRET_KEY: ${{ github.event_name == 'push' && secrets.BUDGET_GATE_SECRET_KEY || env.BUDGET_GATE_SECRET_KEY }}
+```
+
+Executing changes ledger state and spends fees from that account, so use it only with contracts deployed for the run, as the example does.
 
 ## Snapshot history
 
