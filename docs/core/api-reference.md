@@ -19,6 +19,7 @@
 | `--max-write-entries-increase` | int | `0` | Same for write entries. |
 | `--cap-warning-pct` | float | `80` | Show `⚠️ CAP WARNING` when a metric is above this percentage of the network's per-transaction cap. `0` turns it off. |
 | `--fail-on-cap-warning` | bool | off | Exit `1` when any metric has a cap warning. Needs `--cap-warning-pct` above `0`. |
+| `--execute` | bool | off | Not released yet. After measuring, submits each fixture call signed with the key in `BUDGET_GATE_SECRET_KEY` and exits `1` if one fails on the network. Needs `--fixture`. Changes ledger state; refused on the public network. See [Executing the calls](./documentation#executing-the-calls). |
 
 One of `--fixture` or `--new` is required. Negative threshold values are rejected with exit code `2`, and so are `NaN` and infinite ones in the release after v0.2.5 (not released yet; v0.2.5 and earlier accept `NaN`, which silently turns the check off). A metric regresses if it breaks either its percentage limit or its absolute limit.
 
@@ -27,8 +28,8 @@ One of `--fixture` or `--new` is required. Negative threshold values are rejecte
 | Code | Meaning |
 |---|---|
 | `0` | No regression. Also `-h`. |
-| `1` | At least one metric regressed, or a cap warning with `--fail-on-cap-warning`. |
-| `2` | The run could not compare: missing or undefined flags, an unreadable or invalid file, an unsupported `schema_version`, a fixture or `--new` snapshot that repeats a function name, a call whose simulation would restore [archived state](./documentation#archived-contract-state) (since v0.2.4), an RPC failure (from the release after v0.2.5, also an RPC response over 16 MiB), a `NaN` or infinite threshold (after v0.2.5), or a `--output-json` file that could not be written. |
+| `1` | At least one metric regressed, a cap warning with `--fail-on-cap-warning`, or (with `--execute`, not released yet) a call failed on the network. |
+| `2` | The run could not compare: missing or undefined flags, an unreadable or invalid file, an unsupported `schema_version`, a fixture or `--new` snapshot that repeats a function name, a call whose simulation would restore [archived state](./documentation#archived-contract-state) (since v0.2.4), an RPC failure (from the release after v0.2.5, also an RPC response over 16 MiB), a `NaN` or infinite threshold (after v0.2.5), a `--output-json` file that could not be written, or, with `--execute` (not released yet), a missing or invalid key, a fixture transaction from another account, the public network, or a call that could not be submitted or was not applied within 90 seconds. |
 
 stdout carries only the Markdown report, so it can be redirected or posted as-is. Usage, progress and error messages go to stderr; on an error, stdout is empty, except when only writing `--output-json` failed: the report is printed first, then the run exits `2`.
 
@@ -128,6 +129,14 @@ Metrics compared: `CPUInstructions`, `ReadBytes`, `WriteBytes`, `ReadEntries`, `
 | `🗑️ REMOVED` | The function is in the baseline but not in the new snapshot. One row with `—` as the metric. Never fails the run. |
 
 A renamed function shows up as one `🆕 NEW` function and one `🗑️ REMOVED` function.
+
+With `--execute` (not released yet), a second table follows the report, one row per fixture call in fixture order:
+
+| Execution | Meaning |
+|---|---|
+| `✅ RAN` | The call was applied on the network. Shows the first 12 characters of the transaction hash. |
+| `❌ FAILED` | The call simulated, but failed when applied. Shows the result code and the host's error message (for example `Trapped: Storage(ExceededLimit) trying to access contract data key outside of the footprint …`) and the transaction hash. Fails the run. |
+| `➖ NOT RUN` | The call needs a signature from an account other than the source, which core does not hold. Never fails the run. |
 
 From the release after v0.2.5 (not released yet):
 
