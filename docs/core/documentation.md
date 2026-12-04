@@ -18,7 +18,7 @@ used = declared(1,000,000) − 1,000,000
 
 It checks that the two declared values differ by exactly 1,000,000. If they don't, the provider pads some other way, and core stops with an error instead of reporting a wrong number. Each fixture entry therefore costs two RPC calls.
 
-Some contracts cost slightly more or less depending on the ledger they run on (OpenZeppelin's `fungible-votes` varies by a few hundred instructions). If a ledger closes between the two simulations, they measure different states and the check fails for a reason that has nothing to do with padding. In the release after v0.2.6 ([core #100](https://github.com/BudgetGate/soroban-budget-core/pull/100)), core compares the `latestLedger` of the two responses and simulates the pair again when they differ, up to three times; v0.2.6 and earlier stop with exit code `2`.
+Some contracts cost slightly more or less depending on the ledger they run on (OpenZeppelin's `fungible-votes` varies by a few hundred instructions). If a ledger closes between the two simulations, they measure different states and the check fails for a reason that has nothing to do with padding. Since v0.2.7 ([core #100](https://github.com/BudgetGate/soroban-budget-core/pull/100)), core compares the `latestLedger` of the two responses and simulates the pair again when they differ, up to three times; v0.2.6 and earlier stop with exit code `2`.
 
 The result is what the **simulation** used. Executing the same call uses slightly fewer instructions. On testnet (protocol 29, 2026-10-29), three calls that core measured were then submitted, and the instructions each one used were read from the transaction's `core_metrics` diagnostic events:
 
