@@ -45,6 +45,20 @@ After a data source loads successfully, the dashboard keeps up to the last 5 add
 
 Each source can be removed, and all can be cleared. Addresses containing a user name, password or token-like query are not stored. Failed loads and the built-in sample data are not stored. If browser storage is blocked, the page still works and keeps the list only for the current visit.
 
+## Privacy
+
+After dashboard #269, the **Privacy** panel at the bottom of the page ([open it](https://budgetgate-dashboard.vercel.app/#privacy)) lists every request the site makes. There is no analytics, and nothing is loaded from other hosts, fonts included.
+
+| Host | When | What it can see |
+|---|---|---|
+| The site itself (hosted by Vercel, which can keep its own logs) | Every visit | IP address, browser, time. For an embedded chart also the data address and the function, which are in the link. |
+| The host in the address you enter | Loading, refreshing or comparing it; for an `index.json` also the histories it lists | IP address, browser, the whole address with any token in it, and that the request came from the dashboard |
+| `api.github.com` | A GitHub repository or `github://` address, and **Load release tags** | IP address, browser, repository, branch and file, and that the request came from the dashboard |
+
+Settings, notes and recent addresses stay in the browser's `localStorage`. The panel lists what is stored now, and **Delete everything stored** removes all of it, commit notes included, and starts the page again.
+
+If you host your own copy, your host takes the place of Vercel. The [self-hosting guide](https://github.com/BudgetGate/soroban-budget-dashboard/blob/main/docs/self-hosting.md) has the same list with the security policy.
+
 ## Version, changes and problems
 
 After dashboard #270:
