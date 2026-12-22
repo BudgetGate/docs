@@ -15,6 +15,8 @@ Enter a URL in the **Data source URL** box. Two URL schemes are accepted:
 - `https://...`: any URL that returns the JSON.
 - `github://owner/repo/branch/path/to/history.json`: a file read from a public GitHub repository through the GitHub REST API, without authentication. Unauthenticated requests are limited to 60 per hour per IP address.
 
+`owner/repo` is short for `github://owner/repo/budgetgate-history/history.json`, the file the Action writes. After dashboard #270, a link can open the dashboard with a repository: `https://budgetgate-dashboard.vercel.app/?source=owner/repo`. Only this short form works in a link, so that no link has to carry a full address, which could contain a token.
+
 The file can be:
 
 - a history: an object with a `snapshots` array;
@@ -56,6 +58,16 @@ After dashboard #269, the **Privacy** panel at the bottom of the page ([open it]
 Settings, notes and recent addresses stay in the browser's `localStorage`. The panel lists what is stored now, and **Delete everything stored** removes all of it, commit notes included, and starts the page again.
 
 If you host your own copy, your host takes the place of Vercel. The [self-hosting guide](https://github.com/BudgetGate/soroban-budget-dashboard/blob/main/docs/self-hosting.md) has the same list with the security policy.
+
+## Version, changes and problems
+
+After dashboard #270:
+
+- **Version.** The footer names the commit the page was built from and links to it. A copy built without Git information, for example from an archive, says that its version is unknown.
+- **Newer version.** When a newer version is deployed while the page is open, a notice offers to load it. Loading it starts the page again, so the data source has to be loaded again. The page asks only its own site, every 15 minutes while it is visible and when you return to the tab.
+- **What is new.** The newest entries of the [changelog](https://github.com/BudgetGate/soroban-budget-dashboard/blob/main/CHANGELOG.md) are folded at the top of the page until you choose **Mark as read**. That choice is kept in this browser's `localStorage`.
+- **Report a problem.** The footer shows the version, your browser, the kind of data source and where you saw the page, then opens the bug form on GitHub with them filled in. The address of the data source is never included, and nothing is sent until you submit the form.
+- **Wrong addresses.** An address that does not exist gets a page with links to the dashboard and these docs. One that looks like a repository, such as `/owner/repo`, can be opened as a data source from there. Old `/docs` addresses lead here.
 
 ## Local development
 
