@@ -88,7 +88,7 @@ The line jumps and then comes back to the old level. Here `330eb37` added three 
 1. Check that **every** metric came back. If CPU is back but entries are not, part of the change is still there.
 2. If neither commit changed the code, find out what was different about that one measurement before you trust the next one.
 
-The regression card compares only the last two snapshots, so it says **Clear** once the cost is back down. The jump stays visible in the chart and the history table.
+The regression card compares only the last two snapshots, so it says **Clear** once the cost is back down. After dashboard #269 it also says **Back to normal**, with the value from before the rise, when the fall is more than 10%. The jump stays visible in the chart and the history table.
 
 ## Trend alerts
 
